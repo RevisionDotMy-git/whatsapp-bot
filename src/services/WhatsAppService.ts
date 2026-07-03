@@ -263,6 +263,16 @@ export class WhatsAppService implements IWhatsAppClient {
 
     // The 463 retry queue is no longer needed since Baileys v6.17.16 supports tctoken/cstoken natively.
     // We remove the CB:ack raw listener to avoid interfering with the library's internal message tracking.
+
+    // Listen for phone number sharing events to map LID to phone number
+    sock.ev.on('chats.phoneNumberShare', async (update) => {
+      const lid = update.lid;
+      const jid = update.jid;
+      if (lid && jid) {
+        console.log(`📱 [LID MAPPING] chats.phoneNumberShare mapping ${lid} -> ${jid}`);
+        this.saveLidCache(jid, lid);
+      }
+    });
   }
 
   async createGroup(subject: string, participants: string[]): Promise<string> {
@@ -308,6 +318,7 @@ export class WhatsAppService implements IWhatsAppClient {
         }
       }
     } catch (err: any) {
+      console.error(`💥 [SEND_CRASH] jid: ${jid} | target: ${targetJid} | stack: ${err.stack}`);
       await logAudit('ERROR', 'WHATSAPP_SEND_MSG_FAILED', `Failed to send message to ${jid} (resolved: ${targetJid}): ${err.message}`);
       throw err;
     }
