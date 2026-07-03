@@ -238,21 +238,29 @@ export class OrchestratorService {
         },
       });
 
+      console.log(`[ONBOARDING_DEBUG] searchSenderJids: ${searchSenderJids.join(', ')}`);
+      console.log(`[ONBOARDING_DEBUG] pendingStudent found: ${pendingStudent ? 'YES' : 'NO'}`);
+
       if (pendingStudent && !this.canceledOnboardings.has(pendingStudent.phoneNumber)) {
         const textClean = msg.text.trim().toLowerCase();
         const isCommand = msg.text.trim().startsWith('/') || msg.text.trim().toLowerCase().startsWith('@bot ');
 
+        console.log(`[ONBOARDING_DEBUG] isCommand: ${isCommand}, text: ${textClean}`);
+
         if (!isCommand) {
           // Delay before replying: gives WhatsApp's server time to register
           // the student's reach-out before the bot sends its response (avoids Error 463)
+          console.log(`[ONBOARDING_DEBUG] Pausing for 3 seconds before replying...`);
           await new Promise(resolve => setTimeout(resolve, 3000));
+          console.log(`[ONBOARDING_DEBUG] Pause finished. Proceeding with reply...`);
+          
           if (textClean === 'n/a' || textClean === 'cancel') {
             this.canceledOnboardings.add(pendingStudent.phoneNumber);
             await this.whatsapp.sendMessage(targetChatJid, '❌ Profile linking canceled. You can complete it later.');
             return;
           }
 
-          const digitsMatch = msg.text.match(/\b\d+\b/);
+          const digitsMatch = msg.text.match(/\\b\\d+\\b/);
           if (digitsMatch) {
             const userId = parseInt(digitsMatch[0], 10);
             const existing = await this.db.student.findUnique({ where: { learndashId: userId } });
@@ -286,6 +294,7 @@ export class OrchestratorService {
             }
             return;
           } else {
+            console.log(`[ONBOARDING_DEBUG] Sending LearnDash help message to ${targetChatJid}...`);
             await this.whatsapp.sendMessage(
               targetChatJid,
               `👋 Need help linking your account?\n\n` +

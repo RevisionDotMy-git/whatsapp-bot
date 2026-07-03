@@ -308,6 +308,7 @@ export class WhatsAppService implements IWhatsAppClient {
     try {
       const sent = await this.sock.sendMessage(targetJid, { text });
       if (sent?.key?.id) {
+        console.log(`✅ [MSG_SENT] Successfully sent message to ${targetJid} (ID: ${sent.key.id})`);
         this.sentMessageIds.add(sent.key.id);
         // Store message info for potential 463 retry
         this.retryQueue.set(sent.key.id, { jid: targetJid, text, retryCount: 0 });
@@ -316,6 +317,8 @@ export class WhatsAppService implements IWhatsAppClient {
           const firstKey = this.sentMessageIds.values().next().value;
           if (firstKey) this.sentMessageIds.delete(firstKey);
         }
+      } else {
+        console.warn(`⚠️ [MSG_SENT_WARN] Sent message to ${targetJid} but no ID returned from Baileys.`);
       }
     } catch (err: any) {
       console.error(`💥 [SEND_CRASH] jid: ${jid} | target: ${targetJid} | stack: ${err.stack}`);
