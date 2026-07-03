@@ -237,6 +237,9 @@ export class OrchestratorService {
         const isCommand = msg.text.trim().startsWith('/') || msg.text.trim().toLowerCase().startsWith('@bot ');
 
         if (!isCommand) {
+          // Delay before replying: gives WhatsApp's server time to register
+          // the student's reach-out before the bot sends its response (avoids Error 463)
+          await new Promise(resolve => setTimeout(resolve, 3000));
           if (textClean === 'n/a' || textClean === 'cancel') {
             this.canceledOnboardings.add(pendingStudent.phoneNumber);
             await this.whatsapp.sendMessage(targetChatJid, '❌ Profile linking canceled. You can complete it later.');

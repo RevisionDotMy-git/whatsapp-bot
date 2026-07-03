@@ -242,6 +242,34 @@ export class WhatsAppService implements IWhatsAppClient {
         }
       }
     });
+
+    // Listen for message ACK updates to detect Error 463 and trigger retry
+    sock.ev.on('messages.update', async (updates) => {
+      for (const update of updates) {
+        const msgId = update.key?.id;
+        if (!msgId) continue;
+
+        // Check if this is an update for a message we sent
+        const retryEntry = this.retryQueue.get(msgId);
+        if (!retryEntry) continue;
+
+        // Successful delivery — clean up
+        if (update.update?.status && update.update.status >= 2) {
+          this.retryQueue.delete(msgId);
+          continue;
+        }
+      }
+    });
+
+    // Listen for raw ACK errors (Error 463) via the CB:ACK handler
+    sock.ws.on('CB:ack,class:message', (data: any) => {
+      const error = data?.attrs?.error;
+      const msgId = data?.attrs?.id;
+      if (error === '463' && msgId) {
+        console.log(`⚠️ [ACK_463] Error 463 received for message ${msgId} to ${data?.attrs?.from || 'unknown'}`);
+        this.retryMessage(msgId);
+      }
+    });
   }
 
   async createGroup(subject: string, participants: string[]): Promise<string> {
@@ -261,22 +289,31 @@ export class WhatsAppService implements IWhatsAppClient {
     }
   }
 
+  // Retry queue for messages that fail with 463 ACK errors
+  private retryQueue = new Map<string, { jid: string; text: string; retryCount: number }>();
+  private maxRetries = 2;
+  private retryDelays = [5000, 15000]; // 5s, 15s
+
   async sendMessage(jid: string, text: string): Promise<void> {
     if (!this.sock || !this.isReady) throw new Error('WhatsApp client not initialized or not connected');
 
-    // Transparent JID redirection to active companion device (LID JID)
+    // Translate LID JIDs → phone JIDs for DMs (WhatsApp's reach-out policy tracks phone numbers)
     let targetJid = jid;
-    if (jid.endsWith('@s.whatsapp.net')) {
-      const mappedLid = this.lidCache.get(jid);
-      if (mappedLid) {
-        targetJid = mappedLid;
+    if (jid.endsWith('@lid')) {
+      const phoneJid = this.getPhoneJidFromLid(jid);
+      if (phoneJid) {
+        console.log(`📤 [SEND] Translating LID ${jid} → phone ${phoneJid}`);
+        targetJid = phoneJid;
       }
     }
+    // Group JIDs (@g.us) and phone JIDs (@s.whatsapp.net) are sent as-is
 
     try {
       const sent = await this.sock.sendMessage(targetJid, { text });
       if (sent?.key?.id) {
         this.sentMessageIds.add(sent.key.id);
+        // Store message info for potential 463 retry
+        this.retryQueue.set(sent.key.id, { jid: targetJid, text, retryCount: 0 });
         // Bounded size to prevent memory leaks
         if (this.sentMessageIds.size > 1000) {
           const firstKey = this.sentMessageIds.values().next().value;
@@ -284,9 +321,44 @@ export class WhatsAppService implements IWhatsAppClient {
         }
       }
     } catch (err: any) {
-      await logAudit('ERROR', 'WHATSAPP_SEND_MSG_FAILED', `Failed to send message to ${jid}: ${err.message}`);
+      await logAudit('ERROR', 'WHATSAPP_SEND_MSG_FAILED', `Failed to send message to ${jid} (resolved: ${targetJid}): ${err.message}`);
       throw err;
     }
+  }
+
+  /**
+   * Retry a message that failed with 463 ACK error
+   */
+  private async retryMessage(msgId: string): Promise<void> {
+    const entry = this.retryQueue.get(msgId);
+    if (!entry || !this.sock || !this.isReady) return;
+
+    entry.retryCount++;
+    if (entry.retryCount > this.maxRetries) {
+      console.log(`⚠️ [RETRY_463] Max retries (${this.maxRetries}) reached for ${entry.jid}. Giving up.`);
+      this.retryQueue.delete(msgId);
+      return;
+    }
+
+    const delay = this.retryDelays[entry.retryCount - 1] || 15000;
+    console.log(`🔄 [RETRY_463] Scheduling retry #${entry.retryCount} for ${entry.jid} in ${delay / 1000}s`);
+
+    setTimeout(async () => {
+      try {
+        if (!this.sock || !this.isReady) return;
+        console.log(`🔄 [RETRY_463] Retrying send to ${entry.jid} (attempt #${entry.retryCount})`);
+        const sent = await this.sock.sendMessage(entry.jid, { text: entry.text });
+        if (sent?.key?.id) {
+          this.sentMessageIds.add(sent.key.id);
+          // Transfer retry tracking to the new message ID
+          this.retryQueue.delete(msgId);
+          this.retryQueue.set(sent.key.id, entry);
+        }
+      } catch (err: any) {
+        console.error(`❌ [RETRY_463] Retry failed for ${entry.jid}: ${err.message}`);
+        this.retryQueue.delete(msgId);
+      }
+    }, delay);
   }
 
   async addParticipants(groupJid: string, participants: string[]): Promise<void> {
