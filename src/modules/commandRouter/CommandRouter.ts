@@ -66,10 +66,12 @@ export class CommandRouter implements ICommandRouter {
       !!(msg.rawKey && msg.rawKey.fromMe)
     );
     if (!parsed) {
+      console.log(`🔍 [CMD_DEBUG] Command not recognized: "${msg.text}" from ${resolvedSenderJid}`);
       return null;
     }
 
     // 3. Authorization check
+    console.log(`🔍 [CMD_DEBUG] cmd=${parsed.command} | role=${parsed.role} | authorized=${parsed.isAuthorized} | valid=${parsed.isValid} | resolvedSender=${resolvedSenderJid} | fromMe=${!!(msg.rawKey && msg.rawKey.fromMe)}`);
     if (!parsed.isAuthorized) {
       return { replyText: '⚠️ Unauthorized command.', shouldDeleteOriginal: false };
     }

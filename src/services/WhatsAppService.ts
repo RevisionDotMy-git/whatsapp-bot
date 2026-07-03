@@ -223,6 +223,7 @@ export class WhatsAppService implements IWhatsAppClient {
             timestamp: typeof msg.messageTimestamp === 'number' ? msg.messageTimestamp : Number(msg.messageTimestamp),
             document: documentAttachment,
             senderPn,
+            rawKey: msg.key,
           };
 
           // If we receive a message from an LID JID and we have their primary phonePn, cache the mapping

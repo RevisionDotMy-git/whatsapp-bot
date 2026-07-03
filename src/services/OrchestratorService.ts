@@ -220,6 +220,9 @@ export class OrchestratorService {
       !!(cleanSenderPn && cleanTeacherJids.includes(cleanSenderPn));
     const senderRole = isTeacher ? 'teacher' : 'student';
 
+    // Debug logging for role resolution
+    console.log(`🔍 [ROLE_DEBUG] senderJid=${msg.senderJid} | senderPn=${msg.senderPn || 'N/A'} | fromMe=${!!(msg.rawKey && msg.rawKey.fromMe)} | rawKeyExists=${!!msg.rawKey} | isSelfMessage=${isSelfMessage} | cleanSender=${cleanSender} | cleanAdmin=${cleanAdmin} | isTeacher=${isTeacher} | resolvedRole=${senderRole} | teacherJids=[${cleanTeacherJids.join(',')}]`);
+
     // 3. Intercept student profile completion replies in DM
     if (!msg.isGroup && msg.text) {
       const pendingStudent = await this.db.student.findFirst({
