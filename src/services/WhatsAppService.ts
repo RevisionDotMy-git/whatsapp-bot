@@ -261,15 +261,8 @@ export class WhatsAppService implements IWhatsAppClient {
       }
     });
 
-    // Listen for raw ACK errors (Error 463) via the CB:ACK handler
-    sock.ws.on('CB:ack,class:message', (data: any) => {
-      const error = data?.attrs?.error;
-      const msgId = data?.attrs?.id;
-      if (error === '463' && msgId) {
-        console.log(`⚠️ [ACK_463] Error 463 received for message ${msgId} to ${data?.attrs?.from || 'unknown'}`);
-        this.retryMessage(msgId);
-      }
-    });
+    // The 463 retry queue is no longer needed since Baileys v6.17.16 supports tctoken/cstoken natively.
+    // We remove the CB:ack raw listener to avoid interfering with the library's internal message tracking.
   }
 
   async createGroup(subject: string, participants: string[]): Promise<string> {

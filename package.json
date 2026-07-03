@@ -23,7 +23,7 @@
     "@fastify/static": "^7.0.0",
     "@google/generative-ai": "^0.24.1",
     "@prisma/client": "^5.14.0",
-    "@whiskeysockets/baileys": "^6.7.23",
+    "@whiskeysockets/baileys": "^6.17.16",
     "csv-parser": "^3.0.0",
     "dotenv": "^16.4.5",
     "fastify": "^4.27.0",
