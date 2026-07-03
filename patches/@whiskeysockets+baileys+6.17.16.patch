@@ -1,0 +1,26 @@
+diff --git a/node_modules/@whiskeysockets/baileys/lib/Utils/decode-wa-message.js b/node_modules/@whiskeysockets/baileys/lib/Utils/decode-wa-message.js
+index 0a52aae..17b2f8c 100644
+--- a/node_modules/@whiskeysockets/baileys/lib/Utils/decode-wa-message.js
++++ b/node_modules/@whiskeysockets/baileys/lib/Utils/decode-wa-message.js
+@@ -40,7 +40,9 @@ function decodeMessageNode(stanza, meId, meLid) {
+     if ((0, WABinary_1.isJidUser)(from)) {
+         if (recipient) {
+             if (!isMe(from)) {
+-                throw new boom_1.Boom('receipient present, but msg not from me', { data: stanza });
++                // PATCH: Do not throw here, as WhatsApp now sends recipient fields on some inbound messages
++                // throw new boom_1.Boom('receipient present, but msg not from me', { data: stanza });
++                console.warn('receipient present, but msg not from me (ignored due to patch)', { from, recipient });
+             }
+             chatId = recipient;
+         }
+@@ -53,7 +55,9 @@ function decodeMessageNode(stanza, meId, meLid) {
+     else if ((0, WABinary_1.isLidUser)(from)) {
+         if (recipient) {
+             if (!isMeLid(from)) {
+-                throw new boom_1.Boom('receipient present, but msg not from me', { data: stanza });
++                // PATCH: Do not throw here, as WhatsApp now sends recipient fields on some inbound LID messages
++                // throw new boom_1.Boom('receipient present, but msg not from me', { data: stanza });
++                console.warn('receipient present, but msg not from me (ignored due to patch)', { from, recipient });
+             }
+             chatId = recipient;
+         }
