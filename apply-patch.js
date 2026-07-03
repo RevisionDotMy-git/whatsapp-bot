@@ -15,6 +15,10 @@ try {
     /if \(!isMeLid\(from\)\) {\s*throw new boom_1\.Boom\('receipient present, but msg not from me', \{ data: stanza \}\);\s*}/g,
     `if (!isMeLid(from)) {\n                console.warn('receipient present, but msg not from me (ignored due to patch)', { from, recipient });\n            }`
   );
+  decodeContent = decodeContent.replace(
+    /const fromMe = \(\(0, WABinary_1\.isLidUser\)\(from\) \? isMeLid : isMe\)\(stanza\.attrs\.participant \|\| stanza\.attrs\.from\);/g,
+    `let fromMe = ((0, WABinary_1.isLidUser)(from) ? isMeLid : isMe)(stanza.attrs.participant || stanza.attrs.from);\n    if (from && recipient && from === recipient) fromMe = true;`
+  );
   fs.writeFileSync(decodeFile, decodeContent, 'utf8');
   console.log('✅ decode-wa-message.js patched successfully!');
 
