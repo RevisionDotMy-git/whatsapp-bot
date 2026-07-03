@@ -290,16 +290,10 @@ export class WhatsAppService implements IWhatsAppClient {
   async sendMessage(jid: string, text: string): Promise<void> {
     if (!this.sock || !this.isReady) throw new Error('WhatsApp client not initialized or not connected');
 
-    // Translate LID JIDs → phone JIDs for DMs (WhatsApp's reach-out policy tracks phone numbers)
+    // We MUST send to the exact JID requested. If a student messaged us via an @lid JID,
+    // we must reply to the @lid JID so Baileys can attach the correct privacy tctoken.
+    // If we translate it to a phone JID, the reply will fail with Error 463.
     let targetJid = jid;
-    if (jid.endsWith('@lid')) {
-      const phoneJid = this.getPhoneJidFromLid(jid);
-      if (phoneJid) {
-        console.log(`📤 [SEND] Translating LID ${jid} → phone ${phoneJid}`);
-        targetJid = phoneJid;
-      }
-    }
-    // Group JIDs (@g.us) and phone JIDs (@s.whatsapp.net) are sent as-is
 
     try {
       const sent = await this.sock.sendMessage(targetJid, { text });

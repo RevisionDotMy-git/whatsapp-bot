@@ -732,16 +732,10 @@ describe('Orchestrator Message Handling & Custom Homework Detection', () => {
         })
       );
 
-      // Verify onboarding DM sent to the new student
-      expect(whatsappMock.sendMessage).toHaveBeenCalledWith(
-        '60199998888@s.whatsapp.net',
-        expect.stringContaining('How to find your LearnDash User ID')
-      );
-
-      // Verify teacher received success confirmation
+      // Verify teacher was notified to ask the student to message the bot
       expect(whatsappMock.sendMessage).toHaveBeenCalledWith(
         'group-123@g.us',
-        expect.stringContaining('Jane Smith* invited. Onboarding DM sent.')
+        expect.stringContaining('WhatsApp anti-spam prevents the bot from messaging them first')
       );
     });
 

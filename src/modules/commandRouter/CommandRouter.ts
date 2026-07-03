@@ -135,12 +135,10 @@ export class CommandRouter implements ICommandRouter {
           const { inviteMsg } = await this.classManager.inviteUser(inviteType, targetJid, name);
           let warningText = '';
           if (inviteMsg) {
-            try {
-              await this.notificationManager.sendMessage(targetJid, inviteMsg);
-            } catch (sendErr: any) {
-              await logAudit('WARN', 'INVITE_DM_SEND_FAILED', `Failed to send onboarding DM to ${targetJid}: ${sendErr.message}`);
-              warningText = `\n⚠️ *Warning*: Onboarding DM could not be delivered: ${sendErr.message}`;
-            }
+            // We no longer attempt to send a cold DM to the student here.
+            // WhatsApp's anti-spam policy (Error 463) prevents bots from sending the first message.
+            // The student MUST message the bot first to initialize the token.
+            warningText = `\n⚠️ *Action Required*: WhatsApp anti-spam prevents the bot from messaging them first. Please ask the student to send a message (e.g., "hello") to this bot's number to complete their profile linking.`;
           }
           const tipText = inviteType === 'student'
             ? `\n\n*Tip*: If they do not receive the message, please ask them to message this bot number first to bypass WhatsApp's new reach-out timelock.`
