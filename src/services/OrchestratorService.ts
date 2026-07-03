@@ -136,7 +136,13 @@ export class OrchestratorService {
       msg.senderJid
     );
 
-    const targetChatJid = msg.chatJid;
+    let targetChatJid = msg.chatJid;
+    if (!!(msg.rawKey && msg.rawKey.fromMe) && targetChatJid.endsWith('@lid')) {
+      // If it's a self-message and the chat JID is an LID (which means it's our own LID),
+      // we must reply to our primary phone JID instead to avoid WhatsApp 406 Not Acceptable errors.
+      const cleanAdmin = CONFIG.BOT.PHONE_NUMBER.replace(/\\D/g, '');
+      targetChatJid = `${cleanAdmin}@s.whatsapp.net`;
+    }
 
     // Auto-register the bot's own number as a Teacher in the DB if it is the sender
     const botJid = this.whatsapp.getBotJid();
@@ -467,7 +473,11 @@ export class OrchestratorService {
   private async handleCsvImport(msg: IncomingMessage, teacher: any): Promise<void> {
     if (!msg.document) return;
 
-    const targetChatJid = (!msg.isGroup && msg.senderPn) ? msg.senderPn : msg.chatJid;
+    let targetChatJid = (!msg.isGroup && msg.senderPn) ? msg.senderPn : msg.chatJid;
+    if (!!(msg.rawKey && msg.rawKey.fromMe) && targetChatJid.endsWith('@lid')) {
+      const cleanAdmin = CONFIG.BOT.PHONE_NUMBER.replace(/\\D/g, '');
+      targetChatJid = `${cleanAdmin}@s.whatsapp.net`;
+    }
 
     try {
       await this.whatsapp.sendMessage(targetChatJid, `⏳ Processing CSV file "${msg.document.fileName}"...`);
