@@ -1,7 +1,6 @@
-version: '3.7'
 services:
   evolution-api:
-    image: atendai/evolution-api:v2.1.1
+    image: evoapicloud/evolution-api:v2.1.1
     container_name: evolution_api
     restart: always
     ports:
