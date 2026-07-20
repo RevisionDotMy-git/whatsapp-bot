@@ -1,14 +1,16 @@
+import 'dotenv/config';
 import fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import path from 'path';
 import cron from 'node-cron';
 import { prisma, logAudit } from './services/db.js';
-import { WhatsAppService } from './services/WhatsAppService.js';
+import { EvolutionApiService } from './services/EvolutionApiService.js';
 import { LearnDashService } from './services/LearnDashService.js';
 import { LLMService } from './services/LLMService.js';
 import { OrchestratorService } from './services/OrchestratorService.js';
 import { CONFIG } from './config/constants.js';
 import { EnvDiagnostics } from './modules/envDiagnostics/EnvDiagnostics.js';
+import { registerEvolutionWebhookRoutes } from './routes/evolutionWebhook.js';
 
 const server = fastify({ logger: true });
 
@@ -19,10 +21,13 @@ server.register(fastifyStatic, {
 });
 
 // Instantiate services
-const whatsapp = new WhatsAppService();
+const whatsapp = new EvolutionApiService();
 const learndash = new LearnDashService();
 const llm = new LLMService();
 const orchestrator = new OrchestratorService(prisma, whatsapp, learndash, llm);
+
+// Register Evolution API webhook
+registerEvolutionWebhookRoutes(server, whatsapp as EvolutionApiService);
 
 /**
  * Endpoint to register a new Workshop

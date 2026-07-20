@@ -1,0 +1,40 @@
+version: '3.7'
+services:
+  evolution-api:
+    image: atendai/evolution-api:v2.1.1
+    container_name: evolution_api
+    restart: always
+    ports:
+      # Bind to 127.0.0.1 for security. Node.js backend accesses it locally.
+      - "127.0.0.1:8080:8080"
+    environment:
+      - SERVER_URL=http://localhost:8080
+      - AUTHENTICATION_TYPE=apikey
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY:-secure_evolution_api_key_2026}
+      - WEBHOOK_GLOBAL_URL=http://127.0.0.1:3000/api/webhook/evolution
+      - WEBHOOK_GLOBAL_ENABLED=true
+      - WEBHOOK_GLOBAL_EVENTS=MESSAGES_UPSERT,GROUPS_UPSERT
+      # Database configuration
+      - DATABASE_ENABLED=true
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://evolution:evolutionpass@evolution_postgres:5432/evolution
+      - REDIS_ENABLED=false
+    depends_on:
+      - evolution_postgres
+
+  evolution_postgres:
+    image: postgres:15-alpine
+    container_name: evolution_postgres
+    restart: always
+    environment:
+      - POSTGRES_USER=evolution
+      - POSTGRES_PASSWORD=evolutionpass
+      - POSTGRES_DB=evolution
+    ports:
+      # Bind to 127.0.0.1 to prevent external database access
+      - "127.0.0.1:54321:5432"
+    volumes:
+      - evolution_db_data:/var/lib/postgresql/data
+
+volumes:
+  evolution_db_data:
