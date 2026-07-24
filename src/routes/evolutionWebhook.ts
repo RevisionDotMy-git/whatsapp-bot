@@ -13,7 +13,7 @@ export function registerEvolutionWebhookRoutes(server: FastifyInstance, evolutio
     const cleanReqKey = typeof reqKey === 'string' ? reqKey.replace('Bearer ', '') : '';
 
     if (cleanReqKey !== expectedKey) {
-      console.warn(`[Evolution Webhook] Invalid or missing API key`);
+      console.warn(`[Evolution Webhook] Invalid or missing API key. Received headers:`, request.headers);
       return reply.status(401).send({ error: 'Unauthorized' });
     }
 
