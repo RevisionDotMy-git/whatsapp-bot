@@ -31,7 +31,8 @@ export class EvolutionApiService implements IWhatsAppClient {
         await this.api.post(`/instance/create`, {
           instanceName: this.instanceName,
           token: "",
-          qrcode: true
+          qrcode: true,
+          integration: "WHATSAPP-BAILEYS"
         });
         console.log(`[Evolution API] Created instance: ${this.instanceName}`);
       } catch (err: any) {
