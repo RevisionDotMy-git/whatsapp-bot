@@ -39,7 +39,29 @@ export class EvolutionApiService implements IWhatsAppClient {
           console.warn(`[Evolution API] Warning creating instance: ${err.message}`);
         }
       }
-
+      // Ensure webhook is explicitly set for this instance with correct security headers
+      try {
+        const webhookUrl = process.env.WEBHOOK_URL || 'http://host.docker.internal:4000/api/webhook/evolution';
+        const apiKey = process.env.EVOLUTION_API_KEY || 'secure_evolution_api_key_2026';
+        await this.api.post(`/webhook/set/${this.instanceName}`, {
+          webhook: {
+            enabled: true,
+            url: webhookUrl,
+            byEvents: false,
+            base64: false,
+            headers: {
+              "apikey": apiKey
+            },
+            events: [
+              "MESSAGES_UPSERT",
+              "GROUPS_UPSERT"
+            ]
+          }
+        });
+        console.log(`[Evolution API] Webhook configured successfully for ${this.instanceName}`);
+      } catch (err: any) {
+        console.warn(`[Evolution API] Warning setting webhook: ${err.message}`);
+      }
       // Check connection state
       const stateRes = await this.api.get(`/instance/connectionState/${this.instanceName}`);
       if (stateRes.data?.instance?.state === 'open') {
