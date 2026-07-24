@@ -17,7 +17,7 @@ services:
       - DATABASE_ENABLED=true
       - DATABASE_PROVIDER=postgresql
       - DATABASE_CONNECTION_URI=postgresql://evolution:evolutionpass@evolution_postgres:5432/evolution
-      - REDIS_ENABLED=false
+      - CACHE_REDIS_ENABLED=false
     depends_on:
       - evolution_postgres
     extra_hosts:
