@@ -11,7 +11,7 @@ services:
       - AUTHENTICATION_TYPE=apikey
       - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY:-secure_evolution_api_key_2026}
       - WEBHOOK_GLOBAL_URL=http://host.docker.internal:4000/api/webhook/evolution
-      - WEBHOOK_GLOBAL_ENABLED=true
+      - WEBHOOK_GLOBAL_ENABLED=false
       - WEBHOOK_GLOBAL_EVENTS=MESSAGES_UPSERT,GROUPS_UPSERT
       # Database configuration
       - DATABASE_ENABLED=true
